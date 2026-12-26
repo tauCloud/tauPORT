@@ -1,6 +1,6 @@
 if os.scriptdir() == os.projectdir() then
     set_project("tauport")
-    set_version("0.1.0-alpha.1")
+    set_version("0.1.0-alpha.2")
     set_xmakever("3.0.0")
 
     add_rules("mode.debug", "mode.release", "mode.releasedbg")
@@ -69,7 +69,7 @@ if os.scriptdir() == os.projectdir() then
             add_files("app/main.cpp")
             if has_config("tests") then
                 add_tests("version", {runargs = "--version", plain = true,
-                    pass_outputs = "tauport-" .. role .. " 0.1.0-alpha.1\n"})
+                    pass_outputs = "tauport-" .. role .. " 0.1.0-alpha.2\n"})
             end
             add_packages("glaze")
             add_deps("tau_port")
