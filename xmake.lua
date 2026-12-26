@@ -12,12 +12,22 @@ if os.scriptdir() == os.projectdir() then
         set_runtimes("MD")
     end
     option("tests", {default = true, showmenu = true, description = "Build unit tests"})
+    option("tide", {default = false, showmenu = true})
+    option("protocol", {default = "anytls", values = {"anytls"}})
+    option("tide_dir", {default = "../tauTIDE", showmenu = true})
     add_repositories("tau-repo https://github.com/tauCloud/tauRepo.git")
-    add_requires("pace 1.3.3", {configs = {
+    add_requires("pace 1.3.4", {configs = {
         cxxstandard = "cxx23", -- Match set_languages above. The PACE package defaults to cxx20.
         runtimes = is_plat("windows") and "MD" or nil, -- see set_runtimes above
-        tls = true, crypto = "openssl",
+        tls = true, crypto = "openssl", quic = true, p2p = true, dns = has_config("tide"),
     }})
+    add_requires("glaze v9.1.0")
+    option("fin_dir", {default = "../tauFIN", showmenu = true})
+    includes(path.join(get_config("fin_dir") or "../tauFIN", "net"))
+    if has_config("tide") then
+        local dir = get_config("tide_dir") or "../tauTIDE"
+        includes(path.join(dir, "tau_transfer"), path.join(dir, "tau_proxy"))
+    end
     if has_config("tests") then
         add_requires("doctest")
     end
@@ -25,7 +35,7 @@ end
 
 target("tau_port_frp")
     set_kind("static")
-    add_files("src/**.cpp")
+    add_files("src/frp/*.cpp")
     add_includedirs("include", {public = true})
     add_headerfiles("include/(tau/port/**.hpp)")
     add_packages("pace", {public = true})
@@ -42,4 +52,28 @@ if has_config("tests") then
         add_defines("DOCTEST_CONFIG_USE_STD_HEADERS")
         add_tests("default")
     target_end()
+end
+
+target("tau_port")
+    set_kind("static")
+    add_files("src/service/*.cpp")
+    add_packages("glaze")
+    add_deps("tau_port_frp", "tau_net", {public = true})
+target_end()
+
+if os.scriptdir() == os.projectdir() then
+    for _, role in ipairs({"client", "server"}) do
+        target("tauport-" .. role)
+            set_kind("binary")
+            add_files("app/main.cpp")
+            add_packages("glaze")
+            add_deps("tau_port")
+            if role == "server" then
+                add_defines("TAUPORT_SERVER")
+            elseif has_config("tide") then
+                add_defines("TAUPORT_TIDE")
+                add_deps("tau_proxy")
+            end
+        target_end()
+    end
 end

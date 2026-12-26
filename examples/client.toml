@@ -1,0 +1,13 @@
+# Set paths relative to this file. Supply your own credentials before starting.
+[node]
+id = "port-client"
+
+[[tunnel]]
+tag = "home"
+role = "client"
+endpoint = "127.0.0.1:18443"
+local = "127.0.0.1:8080"
+token_file = "tunnel.token"
+server_name = "localhost"
+ca_file = "ca.pem"
+pool_size = 4

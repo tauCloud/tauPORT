@@ -4,17 +4,36 @@
 
 Publish an origin through a reverse tunnel. The origin can be on a private network or publicly reachable. The first standalone target, `tau_port_frp`, provides frp v1 wire frames, token proofs, control-channel encryption and Yamux over an established TLS connection. Include `<tau/port/frp/wire.hpp>` and `<tau/port/frp/yamux.hpp>`.
 
-The library uses [PACE](https://github.com/TabNahida/PACE). It builds without TIDE, WAVE or EDGE. [tauEDGE](https://github.com/tauCloud/tauEDGE) still hosts the native tunnel, listener lifecycle, registration, STCP and XTCP services during migration. The standalone client and server executables are planned. WAVE will be able to opt in to frp through PORT.
+## Binaries and integration
 
-## Build and test
+The standalone `tau_port` target implements native TCP/UDP tunnels and the frp service layer, including HTTP, HTTPS, STCP, XTCP and Yamux. `tauport-server` accepts server entries. `tauport-client` accepts client and visitor entries. Both share configuration checks, TLS authentication, endpoint grouping and credential rotation with the embedded library.
 
-Use Xmake 3 or later and a C++23 compiler.
+Use Xmake 3, C++23 and [tauFIN](https://github.com/tauCloud/tauFIN) next to this checkout, or set `--fin_dir=PATH`. PACE 1.3.4 and glaze are resolved by Xmake. Default builds require neither TIDE nor an EDGE or WAVE installation.
 
 ```sh
 xmake f -m debug -y
 xmake build -a
 xmake test
+xmake run tauport-server check -c examples/server.toml
+xmake run tauport-server run -c examples/server.toml
+xmake run tauport-client run -c examples/client.toml
 ```
+
+Provision a matching random token of at least 32 bytes and a server certificate trusted by the client. See [server](examples/server.toml) and [client](examples/client.toml). Use a separate token per service. File paths resolve relative to the configuration. Send SIGHUP on Unix to stage a new configuration. Invalid credentials or bind failures leave existing services running. Use an EDGE TCP/UDP listener to expose the loopback handoff publicly.
+
+## Optional AnyTLS origin connection
+
+Configure with `--tide=y --tide_dir=../tauTIDE` and add the following table to a native TCP client configuration. Each assignment opens the configured fixed destination via an authenticated AnyTLS session. TLS verification stays enabled. This adapter rejects frp, UDP and server roles and never silently switches to direct dialing.
+
+```toml
+[anytls]
+server = "127.0.0.1:8443"
+server_name = "localhost"
+password_file = "anytls.password"
+ca_file = "ca.pem"
+```
+
+The library also accepts an injected asynchronous connector in `prepare_tunnels`. The client owns transport state for each generation.
 
 ## Licensing
 
