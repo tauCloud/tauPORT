@@ -1,12 +1,12 @@
 #pragma once
 
-#include <tau/port/model.hpp>
 #include <tau/net/listen.hpp>
+#include <tau/port/model.hpp>
 
 namespace tau::port
 {
-using net::target;
 using net::parse_listen;
+using net::target;
 using net::transport;
 
 struct problem
@@ -22,6 +22,7 @@ struct configuration
         std::string id;
         bool dual_stack = true;
     };
+
     identity node;
     std::optional<std::vector<tunnel_config>> tunnel;
 };

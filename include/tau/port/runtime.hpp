@@ -37,7 +37,8 @@ void check_tunnels(const configuration& config, std::vector<problem>& problems);
 tunnel_update prepare_tunnels(
     const configuration& next,
     const tunnel_table& active,
-    const configuration* before = nullptr, tunnel::connector dial_origin = {}
+    const configuration* before = nullptr,
+    tunnel::connector dial_origin = {}
 );
 void activate_tunnels(tunnel_table& active, tunnel_update prepared, pace::task_group& group);
 } // namespace tau::port

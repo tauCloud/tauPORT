@@ -38,6 +38,7 @@ struct site_grant
 
     friend bool operator==(const site_grant&, const site_grant&) = default;
 };
+
 struct tunnel_config
 {
     std::string tag;

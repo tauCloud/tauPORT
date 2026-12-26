@@ -5,9 +5,9 @@
 #include <array>
 #include <stdexcept>
 
+#include <glaze/json.hpp>
 #include <tau/port/detail/publishing.hpp>
 #include <tau/port/tunnel/site_directory.hpp>
-#include <glaze/json.hpp>
 
 namespace tau::port::tunnel
 {

@@ -4,12 +4,12 @@
 
 #include <algorithm>
 #include <format>
+#include <fstream>
+#include <iterator>
 #include <stdexcept>
 #include <utility>
 
 #include <tau/port/detail/support.hpp>
-#include <fstream>
-#include <iterator>
 #include <tau/port/runtime.hpp>
 
 namespace tau::port
@@ -179,7 +179,8 @@ void check_tunnels(const configuration& config, std::vector<problem>& problems)
 tunnel_update prepare_tunnels(
     const configuration& next,
     const tunnel_table& active,
-    const configuration* before, tunnel::connector dial_origin
+    const configuration* before,
+    tunnel::connector dial_origin
 )
 {
     using listener = std::shared_ptr<tunnel::registration_server>;

@@ -5,8 +5,8 @@
 #include <tuple>
 
 #include <tau/port/config.hpp>
-#include <tau/port/detail/support.hpp>
 #include <tau/port/detail/publishing.hpp>
+#include <tau/port/detail/support.hpp>
 
 namespace tau::port
 {

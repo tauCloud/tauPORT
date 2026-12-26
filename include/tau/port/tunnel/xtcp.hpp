@@ -5,8 +5,8 @@
 
 #include <optional>
 
-#include <tau/port/tunnel/tunnel.hpp>
 #include <tau/port/frp/wire.hpp>
+#include <tau/port/tunnel/tunnel.hpp>
 
 namespace tau::port::tunnel::xtcp
 {
