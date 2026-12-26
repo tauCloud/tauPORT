@@ -11,7 +11,7 @@
 #include <tau/net/endpoint.hpp>
 #include <tau/port/detail/support.hpp>
 #include <tau/port/tunnel/xtcp.hpp>
-#include <tau/tun/device.hpp>
+#include <tau/tun/address.hpp>
 
 namespace tau::port::tunnel::xtcp
 {

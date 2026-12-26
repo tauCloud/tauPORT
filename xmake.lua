@@ -24,7 +24,7 @@ if os.scriptdir() == os.projectdir() then
     }})
     add_requires("glaze v9.1.0")
     option("fin_dir", {default = "../tauFIN", showmenu = true})
-    includes(path.join(get_config("fin_dir") or "../tauFIN", "net"))
+    includes(path.join(get_config("fin_dir") or "../tauFIN", "net", "endpoint.lua"))
     if has_config("tide") then
         local dir = get_config("tide_dir") or "../tauTIDE"
         includes(path.join(dir, "tau_transfer"), path.join(dir, "tau_proxy"))
@@ -59,7 +59,7 @@ target("tau_port")
     set_kind("static")
     add_files("src/service/*.cpp")
     add_packages("glaze")
-    add_deps("tau_port_frp", "tau_net", {public = true})
+    add_deps("tau_port_frp", "tau_endpoint", {public = true})
 target_end()
 
 if os.scriptdir() == os.projectdir() then

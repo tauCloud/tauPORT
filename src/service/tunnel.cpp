@@ -23,7 +23,7 @@
 #include <tau/port/tunnel/site_directory.hpp>
 #include <tau/port/tunnel/tunnel.hpp>
 #include <tau/port/tunnel/udp.hpp>
-#include <tau/tun/device.hpp>
+#include <tau/tun/address.hpp>
 
 namespace tau::port::tunnel
 {
