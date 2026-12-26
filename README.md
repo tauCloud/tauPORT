@@ -1,5 +1,7 @@
 # tauPORT
 
+[0.1.0 Alpha 1](RELEASE_NOTES.md) is a testing preview.
+
 **Publishing Origins via Reverse Tunnels**
 
 Publish an origin through a reverse tunnel. The origin can be on a private network or publicly reachable. The first standalone target, `tau_port_frp`, provides frp v1 wire frames, token proofs, control-channel encryption and Yamux over an established TLS connection. Include `<tau/port/frp/wire.hpp>` and `<tau/port/frp/yamux.hpp>`.
@@ -14,9 +16,9 @@ Use Xmake 3, C++23 and [tauFIN](https://github.com/tauCloud/tauFIN) next to this
 xmake f -m debug -y
 xmake build -a
 xmake test
-xmake run tauport-server check -c examples/server.toml
-xmake run tauport-server run -c examples/server.toml
-xmake run tauport-client run -c examples/client.toml
+xmake run tauport-server check -c "$PWD"/examples/server.toml
+xmake run tauport-server run -c "$PWD"/examples/server.toml
+xmake run tauport-client run -c "$PWD"/examples/client.toml
 ```
 
 Provision a matching random token of at least 32 bytes and a server certificate trusted by the client. See [server](examples/server.toml) and [client](examples/client.toml). Use a separate token per service. File paths resolve relative to the configuration. Send SIGHUP on Unix to stage a new configuration. Invalid credentials or bind failures leave existing services running. Use an EDGE TCP/UDP listener to expose the loopback handoff publicly.

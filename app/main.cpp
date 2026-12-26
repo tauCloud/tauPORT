@@ -126,6 +126,11 @@ generation load(const fs::path& path, pace::io_context& io)
 int main(int argc, char** argv)
 {
     using namespace port_cli;
+    if (argc == 2 && std::string_view(argv[1]) == "--version")
+    {
+        std::println("tauport-{} 0.1.0-alpha.1", server ? "server" : "client");
+        return 0;
+    }
     if (argc != 4 || std::string_view(argv[2]) != "-c"
         || (std::string_view(argv[1]) != "run" && std::string_view(argv[1]) != "check"))
     {
