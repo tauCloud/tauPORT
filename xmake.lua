@@ -1,6 +1,6 @@
 if os.scriptdir() == os.projectdir() then
     set_project("tauport")
-    set_version("0.1.0-alpha.2")
+    set_version("0.1.0-alpha.3")
     set_xmakever("3.0.0")
 
     add_rules("mode.debug", "mode.release", "mode.releasedbg")
@@ -46,7 +46,7 @@ if has_config("tests") then
     target("tau_port_frp_tests")
         set_kind("binary")
         set_default(false)
-        add_files("tests/**.cpp")
+        add_files("tests/main.cpp", "tests/frp/**.cpp")
         add_includedirs("tests")
         add_deps("tau_port_frp")
         add_packages("doctest")
@@ -63,18 +63,31 @@ target("tau_port")
 target_end()
 
 if os.scriptdir() == os.projectdir() then
+    if has_config("tests") then
+        target("tau_port_export_tests")
+            set_kind("binary")
+            set_default(false)
+            add_files("tests/main.cpp", "tests/site_export_tests.cpp", "app/site_export.cpp")
+            add_includedirs("app")
+            add_deps("tau_port")
+            add_packages("doctest", "glaze")
+            add_defines("DOCTEST_CONFIG_USE_STD_HEADERS")
+            add_tests("default")
+        target_end()
+    end
     for _, role in ipairs({"client", "server"}) do
         target("tauport-" .. role)
             set_kind("binary")
             add_files("app/main.cpp")
             if has_config("tests") then
                 add_tests("version", {runargs = "--version", plain = true,
-                    pass_outputs = "tauport-" .. role .. " 0.1.0-alpha.2\n"})
+                    pass_outputs = "tauport-" .. role .. " 0.1.0-alpha.3\n"})
             end
             add_packages("glaze")
             add_deps("tau_port")
             if role == "server" then
                 add_defines("TAUPORT_SERVER")
+                add_files("app/site_export.cpp")
             elseif has_config("tide") then
                 add_defines("TAUPORT_TIDE")
                 add_deps("tau_proxy")

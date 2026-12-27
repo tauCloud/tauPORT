@@ -729,6 +729,15 @@ std::optional<origin_status> service::origin() const
     return {};
 }
 
+std::vector<object_revision> service::object_versions() const
+{
+    if (state_ && state_->local_listener && state_->identity->directory)
+    {
+        return state_->identity->directory->objects();
+    }
+    return {};
+}
+
 std::uint64_t service::object_version(std::string_view path) const
 {
     return state_ && state_->identity->directory ? state_->identity->directory->version(path) : 0;

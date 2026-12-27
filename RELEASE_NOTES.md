@@ -1,11 +1,13 @@
-# tauPORT 0.1.0 Alpha 2
+# tauPORT 0.1.0 Alpha 3
 
 Run `tauport-client` and `tauport-server` independently or embed the tunnel service. Native TCP and UDP publication, frp v1, Yamux, STCP and XTCP remain available. Direct connections depend on NAT and network policy.
 
-## Changes since Alpha 1
+## Changes since Alpha 2
 
-- Both programs now consume only FIN's `tau_endpoint` codecs. Standalone builds skip interface routing, TUN devices and the packet stack.
-- The repository now follows PACE's clang-format rules.
+- A standalone `tauport-server` can publish signed site directory snapshots for a local gateway. Each export describes one native TCP handoff, its current availability, origin policy and up to 128 versioned objects.
+- Add `export_file` and `export_key_file` beside the tunnel fields on a server with a directory grant. Use a separate local key and an operator-controlled directory. Existing configurations keep file publication disabled.
+- Credential rotation and process restarts change the registration epoch. Reloading ordinary object revisions preserves it. Removal and graceful shutdown publish an offline record. Consumers must enforce a freshness limit in case of crashes.
+- The embedded API adds `service::object_versions()`. Rebuild consumers for the updated tunnel configuration structure.
 
 The default build uses PACE 1.3.4 with TIDE disabled. To reach a fixed origin via AnyTLS from a native TCP client, place [tauTIDE Alpha 2](https://github.com/tauCloud/tauTIDE/tree/v0.1.0-alpha.2) alongside the checkout and configure with `--tide=y`. See the README for limitations and linking terms.
 
@@ -25,6 +27,6 @@ xmake build -a -y
 xmake test
 ```
 
-Verify the source bundle against `SHA256SUMS`. Interfaces and configuration may change before stable release. [Build and integration guide](https://github.com/tauCloud/tauPORT/blob/v0.1.0-alpha.2/README.md).
+Verify the source bundle against `SHA256SUMS`. Interfaces and configuration may change before stable release. [Build and integration guide](https://github.com/tauCloud/tauPORT/blob/v0.1.0-alpha.3/README.md).
 
-[All changes since Alpha 1](https://github.com/tauCloud/tauPORT/compare/v0.1.0-alpha.1...v0.1.0-alpha.2)
+[All changes since Alpha 2](https://github.com/tauCloud/tauPORT/compare/v0.1.0-alpha.2...v0.1.0-alpha.3)

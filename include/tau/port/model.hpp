@@ -66,6 +66,8 @@ struct tunnel_config
     bool xtcp_random_ports = false;
 
     std::optional<site_grant> directory{};
+    /// Consumed only by the standalone server. No file I/O is enabled by embedded configurations.
+    std::optional<std::string> export_file, export_key_file;
 
     friend bool operator==(const tunnel_config&, const tunnel_config&) = default;
 };

@@ -27,6 +27,12 @@ public:
     [[nodiscard]] std::string binding() const;
     [[nodiscard]] origin_status status() const;
     [[nodiscard]] std::uint64_t version(std::string_view path) const;
+
+    [[nodiscard]] const std::vector<object_revision>& objects() const noexcept
+    {
+        return latest_.objects;
+    }
+
     [[nodiscard]] bool live() const;
     bool start_request() noexcept;
     void finish_request(std::uint64_t us, bool success) noexcept;

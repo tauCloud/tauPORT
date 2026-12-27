@@ -42,6 +42,10 @@ void check_settings(std::vector<problem>& out, const std::vector<tunnel_config>&
         {
             out.push_back({path + ".secret_file", "frp stcp and xtcp require an independent secret"});
         }
+        if (entry.export_file || entry.export_key_file)
+        {
+            out.push_back({path + ".export_file", "directory export requires standalone tauport-server"});
+        }
         if (entry.directory && (entry.protocol != "tauedge" || entry.network != "tcp"))
         {
             out.push_back({path + ".directory", "requires a native TCP tunnel"});

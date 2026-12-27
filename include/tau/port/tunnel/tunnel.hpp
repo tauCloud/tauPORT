@@ -63,6 +63,7 @@ struct origin_status
     std::uint64_t revision = 0, site_version = 0, latency_us = 0;
     unsigned priority = 0, bandwidth_mbps = 0, load_percent = 0;
     unsigned pending = 0, max_inflight = 0, failures = 0;
+    friend bool operator==(const origin_status&, const origin_status&) = default;
 };
 
 class service;
@@ -116,6 +117,8 @@ public:
 
     /// Inspect a leased origin. A plain, unversioned registration has no directory status.
     [[nodiscard]] std::optional<origin_status> origin() const;
+    /// Take a copy on the owning context, including the latest versions of an offline origin.
+    [[nodiscard]] std::vector<object_revision> object_versions() const;
     [[nodiscard]] std::uint64_t object_version(std::string_view path) const;
     [[nodiscard]] std::shared_ptr<const void> registration() const noexcept;
     bool started() noexcept;

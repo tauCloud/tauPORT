@@ -1,4 +1,7 @@
 #include <pace/runtime.hpp>
+#ifdef TAUPORT_SERVER
+#include "site_export.hpp"
+#endif
 
 #include <glaze/toml.hpp>
 #include <tau/port/runtime.hpp>
@@ -85,9 +88,12 @@ struct generation
 {
     configuration settings;
     tunnel::connector connect;
+#ifdef TAUPORT_SERVER
+    site_exports exports;
+#endif
 };
 
-generation load(const fs::path& path, pace::io_context& io)
+generation load(const fs::path& path, pace::io_context& io, const generation* current = nullptr)
 {
     document raw;
     const auto text = read(path);
@@ -117,8 +123,22 @@ generation load(const fs::path& path, pace::io_context& io)
         resolve(item.ca_file);
         resolve(item.certificate_path);
         resolve(item.key_path);
+        if (item.export_file)
+        {
+            resolve(*item.export_file);
+        }
+        if (item.export_key_file)
+        {
+            resolve(*item.export_key_file);
+        }
     }
-    generation next{{std::move(raw.node), std::move(raw.tunnel)}, {}};
+    generation next;
+    next.settings = {std::move(raw.node), std::move(raw.tunnel)};
+#ifdef TAUPORT_SERVER
+    next.exports.prepare(next.settings, current ? &current->exports : nullptr);
+#else
+    (void)current;
+#endif
     std::vector<problem> errors;
     check_tunnels(next.settings, errors);
     if (!errors.empty())
@@ -176,6 +196,17 @@ generation load(const fs::path& path, pace::io_context& io)
 #endif
     return next;
 }
+
+#ifdef TAUPORT_SERVER
+pace::task<void> heartbeat(generation& current, const tunnel_table& active)
+{
+    for (;;)
+    {
+        co_await pace::sleep_for(std::chrono::milliseconds(200));
+        current.exports.refresh(active);
+    }
+}
+#endif
 } // namespace port_cli
 
 int main(int argc, char** argv)
@@ -183,7 +214,7 @@ int main(int argc, char** argv)
     using namespace port_cli;
     if (argc == 2 && std::string_view(argv[1]) == "--version")
     {
-        std::println("tauport-{} 0.1.0-alpha.2", server ? "server" : "client");
+        std::println("tauport-{} 0.1.0-alpha.3", server ? "server" : "client");
         return 0;
     }
     if (argc != 4 || std::string_view(argv[2]) != "-c"
@@ -214,11 +245,24 @@ int main(int argc, char** argv)
                             prepare_tunnels(current.settings, {}, nullptr, current.connect),
                             group
                         );
+#ifdef TAUPORT_SERVER
+                        bool publishing = false;
+                        const auto publish = [&]
+                        {
+                            current.exports.refresh(active);
+                            if (!publishing && !current.exports.empty())
+                            {
+                                (void)group.spawn(heartbeat(current, active));
+                                publishing = true;
+                            }
+                        };
+                        publish();
+#endif
                         while (co_await signals.wait() == signal::hangup)
                         {
                             try
                             {
-                                auto next = load(path, io);
+                                auto next = load(path, io, &current);
                                 auto update = prepare_tunnels(
                                     next.settings,
                                     active,
@@ -226,13 +270,22 @@ int main(int argc, char** argv)
                                     next.connect
                                 );
                                 activate_tunnels(active, std::move(update), group);
+#ifdef TAUPORT_SERVER
+                                current.exports.retire(&next.exports);
+#endif
                                 current = std::move(next);
+#ifdef TAUPORT_SERVER
+                                publish();
+#endif
                             }
                             catch (const std::exception& error)
                             {
                                 std::println(stderr, "reload rejected: {}", error.what());
                             }
                         }
+#ifdef TAUPORT_SERVER
+                        current.exports.retire();
+#endif
                         activate_tunnels(active, {}, group);
                         group.cancel();
                     }
