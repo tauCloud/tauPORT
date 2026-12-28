@@ -57,6 +57,7 @@ std::optional<bool> varies(const signal& offer, std::string_view control_ip);
 pace::task<void> gather(pace::udp::socket&, const config&, signal&);
 /// On success the socket owns the winning port, with all punch readers joined.
 pace::task<pace::udp::endpoint> establish(pace::udp::socket&, config&, std::span<const std::byte>, const signal&);
+/// A successful punch transfers ownership of the socket to the QUIC engine.
 /// False only for an exhausted punch deadline, before any application bytes are read.
 pace::task<bool> transfer(
     pace::udp::socket&,

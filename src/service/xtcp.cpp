@@ -4,6 +4,7 @@
 #include <pace/quic/custom_policies.hpp>
 #include <pace/runtime.hpp>
 
+#include <memory>
 #include <random>
 #include <set>
 
@@ -540,14 +541,22 @@ task<bool> transfer(
         throw;
     }
     log::debug("frp xtcp: punched UDP path");
-    auto port = quic::io::injected::share(socket);
+    // Punching has joined every reader and finished sending. QUIC is now
+    // the only writer. Its output task can outlive the receive group on
+    // cancellation, so keep the port alive with the engine's send callback.
+    auto transport = std::make_shared<pace::udp::socket>(std::move(socket));
+    quic::io::injected port{
+        .local = transport->local_endpoint(),
+        .send = [transport](std::span<const std::byte> payload, endpoint to, pace::udp::packet_info info)
+        { return transport->send_to(payload, std::move(to), std::move(info)); }
+    };
     if (visitor)
     {
-        quic::basic_connection<policies> conn(socket.context(), settings.tls, std::move(port));
+        quic::basic_connection<policies> conn(transport->context(), settings.tls, std::move(port));
         co_await pace::with_task_group(
             [&](pace::task_group& group) -> task<void>
             {
-                (void)group.spawn(pump(socket, conn, peer));
+                (void)group.spawn(pump(*transport, conn, peer));
                 co_await pace::with_deadline(pace::deadline::after(10s), conn.connect(peer, settings.name));
                 auto stream = co_await conn.open_stream();
                 (void)co_await pace::relay(*visitor, stream, relay_options);
@@ -558,11 +567,11 @@ task<bool> transfer(
     }
     else
     {
-        quic::basic_listener<policies> listener(socket.context(), settings.tls, std::move(port));
+        quic::basic_listener<policies> listener(transport->context(), settings.tls, std::move(port));
         co_await pace::with_task_group(
             [&](pace::task_group& group) -> task<void>
             {
-                (void)group.spawn(pump(socket, listener, peer));
+                (void)group.spawn(pump(*transport, listener, peer));
                 auto conn = co_await pace::with_deadline(pace::deadline::after(10s), listener.accept());
                 for (;;)
                 {
