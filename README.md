@@ -10,7 +10,7 @@ Publish an origin through a reverse tunnel. The origin can be on a private netwo
 
 The standalone `tau_port` target implements native TCP/UDP tunnels and the frp service layer, including HTTP, HTTPS, STCP, XTCP and Yamux. `tauport-server` accepts server entries. `tauport-client` accepts client and visitor entries. Both share configuration checks, TLS authentication, endpoint grouping and credential rotation with the embedded library.
 
-Use Xmake 3, C++23 and [tauFIN](https://github.com/tauCloud/tauFIN) next to this checkout, or set `--fin_dir=PATH`. Use [FIN Alpha 2](https://github.com/tauCloud/tauFIN/tree/v0.1.0-alpha.2) for `net/endpoint.lua`. Both binaries consume only FIN’s `tau_endpoint` codecs for endpoints, IP addresses and prefixes. Interface routing, TUN devices and the packet stack stay out of the build. PACE 1.3.11 and glaze are resolved by Xmake. Default builds require neither TIDE nor an EDGE or WAVE installation.
+Use Xmake 3, C++23 and [tauFIN](https://github.com/tauCloud/tauFIN) next to this checkout, or set `--fin_dir=PATH`. Use [FIN Alpha 2](https://github.com/tauCloud/tauFIN/tree/v0.1.0-alpha.2) for `net/endpoint.lua`. Both binaries consume only FIN’s `tau_endpoint` codecs for endpoints, IP addresses and prefixes. Interface routing, TUN devices and the packet stack stay out of the build. PACE 1.4.0 and glaze are resolved by Xmake. Default builds require neither TIDE nor an EDGE or WAVE installation.
 
 ```sh
 xmake f -m debug -y
