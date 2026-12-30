@@ -1,78 +1,50 @@
-# 用反向隧道发布一个文件
+# 边缘主机怎么读到仓库内网的报表？
 
-[English](README.md) · [项目首页](../../README.zh-CN.md) · [集成指南](../INTEGRATION.zh-CN.md)
+[English](README.md) · [本机演练](lab.zh-CN.md) · [项目首页](../../README.zh-CN.md)
 
-同一份文件有两条访问路径。8080 直连应用，18081 经过隧道。所有监听器只绑定回环地址。请在 Linux 或 macOS 上准备 Python 3、OpenSSL 3 和 curl。
+仓库里有个小服务，每天把打包总数写到 `http://127.0.0.1:8080/index.txt`。边缘主机上的看板想读这个数。仓库能向外连，边缘主机却连不进仓库。请求怎么进去？
 
-![内网客户端主动拨入 18443。访问 18081 的请求沿隧道到达 8080 源站。](../diagrams/tunnel.svg)
+在报表服务旁边运行 PORT 客户端。**先由仓库主动建立连接。** 等看板要读数时，边缘主机上的 PORT 服务端就能沿这条隧道把请求送回去。
 
-## 1. 创建临时站点
+![仓库客户端主动连接 18443。看板请求从边缘主机的 18081 穿过隧道，抵达仓库的 8080。](../diagrams/tunnel.svg)
 
-先[构建两个程序](../../README.zh-CN.md#构建)。所有终端从仓库根目录开始。在 A 将示例复制到新的私有目录。若 `build/port-demo` 已存在，准备步骤会停止。
+## 看板还没发请求，谁先连谁？
 
-```sh
-(
-  set -e
-  umask 077
-  mkdir -p build
-  mkdir build/port-demo
-  cp examples/server.toml examples/client.toml build/port-demo/
-  cd build/port-demo
-  mkdir www
-  printf '%s\n' 'hello from the origin' > www/index.txt
-  openssl rand -hex 32 > tunnel.token
-  openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=localhost \
-    -addext 'subjectAltName=DNS:localhost' -keyout key.pem -out cert.pem
-  cp cert.pem ca.pem
-)
+从右往左看虚线。[服务端](../../examples/server.toml)在 18443 等待连接。[客户端](../../examples/client.toml)主动连过去，验证服务端证书，然后用令牌注册名为 `home` 的服务。标签告诉服务端“我要接哪项业务”，令牌用来证明客户端有权注册它。
+
+## 看板开始读数了
+
+这次从左往右看实线。对照两份配置的节选，留意两个 `local` 分别指向哪里。
+
+```toml
+# server.toml
+role = "server"
+endpoint = "127.0.0.1:18443"
+local = "127.0.0.1:18081"
 ```
 
-两端使用匹配的服务令牌。证书有效期一天，名称为 `localhost`，仅供演练客户端信任。只发布 `www` 目录，凭据留在其外。
-
-## 2. 检查两端配置
-
-```sh
-xmake run -P . tauport-server check -c "$PWD/build/port-demo/server.toml"
-xmake run -P . tauport-client check -c "$PWD/build/port-demo/client.toml"
+```toml
+# client.toml
+role = "client"
+endpoint = "127.0.0.1:18443"
+local = "127.0.0.1:8080"
 ```
 
-两条命令应成功退出。对照 [server.toml](../../examples/server.toml) 与 [client.toml](../../examples/client.toml) 观察同名字段的含义。
+1. 看板访问 **18081**。服务端的 `local` 是在边缘主机上接收看板请求的地址。
+2. PORT 把请求交给 `home` 对应的隧道。**18443** 用于建立隧道，看板不用访问它。
+3. 客户端连接 **8080**。客户端的 `local` 指向仓库机器上的报表服务。报表内容再沿隧道返回看板。
 
-| 字段 | 服务端 | 客户端 |
-|---|---|---|
-| `endpoint` | 在 18443 接受 TLS 连接 | 拨入 18443 并验证 `localhost` |
-| `local` | 在 18081 接受访客连接 | 连接 8080 上的源站 |
-| `tag` | 授权 `home` | 注册 `home` |
+示例用一台电脑模拟两台主机。拆到两台机器时，客户端的 `endpoint` 要填它能访问到的服务端地址，证书名称也要匹配。两个 `local` 都可以留在回环地址，因为它们各自指向所在的主机。
 
-## 3. 分别在三个终端启动服务并保持运行
+## 只停掉客户端，哪边还能读到报表？
 
-**A · 源站**
-
-```sh
-python3 -m http.server 8080 --bind 127.0.0.1 --directory build/port-demo/www
-```
-
-**B · 隧道服务端**
-
-```sh
-xmake run -P . tauport-server run -c "$PWD/build/port-demo/server.toml"
-```
-
-**C · 隧道客户端**
-
-```sh
-xmake run -P . tauport-client run -c "$PWD/build/port-demo/client.toml"
-```
-
-## 4. 在终端 D 对比两条路径
+按[本机演练](lab.zh-CN.md)启动三个进程。在同一台机器上，第一行模拟仓库本地读取，第二行模拟边缘主机上的看板。
 
 ```sh
 curl --noproxy '*' --max-time 5 -fsS http://127.0.0.1:8080/index.txt
 curl --noproxy '*' --max-time 5 -fsS http://127.0.0.1:18081/index.txt
 ```
 
-应看到两次 `hello from the origin`，终端 A 记录两条 GET。在 C 按 Ctrl+C，再次执行请求。直连仍然可用，18081 的新请求无法再通过该客户端到达应用。
+两次都应读到 `orders packed: 12`。现在只停掉终端 C 的客户端，再试一次。第一行还能读到报表，第二行已到不了仓库。遇到这种情况，先查客户端注册和隧道连接，报表服务本身还在工作。
 
-两次请求都失败时先检查源站。仅 18081 失败时查看 B、C，核对证书名称、有效期和令牌。18443 专供隧道建连使用。
-
-在 B 和 A 按 Ctrl+C 停止。演练结束后清理临时目录 `build/port-demo`。需要对接独立网关时，继续阅读[站点发布](../INTEGRATION.zh-CN.md)。
+这里的看板运行在边缘主机上。要让其他机器上的浏览器也能访问，继续看[通过网关发布站点](../INTEGRATION.zh-CN.md)。

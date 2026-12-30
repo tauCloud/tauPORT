@@ -1,78 +1,50 @@
-# Publish one file over a reverse tunnel
+# Read a warehouse report from the edge host
 
-[简体中文](README.zh-CN.md) · [Home](../../README.md) · [Integration](../INTEGRATION.md)
+[简体中文](README.zh-CN.md) · [Local lab](lab.md) · [Home](../../README.md)
 
-Request one file through two paths. Port 8080 reaches the application directly. Port 18081 goes through PORT. All sockets stay on loopback. Use Linux or macOS with Python 3, OpenSSL 3 and curl.
+A warehouse publishes its packing count at `http://127.0.0.1:8080/index.txt`. The dashboard on the edge host needs that number. The warehouse can open an outbound connection, but the edge host cannot dial into the warehouse. How can a request get in?
 
-![The client connects to 18443. The server forwards requests from 18081 to the application on 8080.](../diagrams/tunnel.svg)
+Start a PORT client next to the report. **The warehouse opens the connection first.** The edge server can then send requests back through that tunnel.
 
-## 1. Prepare a disposable site
+![The warehouse client connects to port 18443. A request on the edge host travels from 18081 through the tunnel to 8080.](../diagrams/tunnel.svg)
 
-[Build both programs](../../README.md#build). Start each terminal in the repository root. In A, copy the examples into a new private directory. Setup stops if `build/port-demo` already exists.
+## Before anyone asks for the report
 
-```sh
-(
-  set -e
-  umask 077
-  mkdir -p build
-  mkdir build/port-demo
-  cp examples/server.toml examples/client.toml build/port-demo/
-  cd build/port-demo
-  mkdir www
-  printf '%s\n' 'hello from the origin' > www/index.txt
-  openssl rand -hex 32 > tunnel.token
-  openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=localhost \
-    -addext 'subjectAltName=DNS:localhost' -keyout key.pem -out cert.pem
-  cp cert.pem ca.pem
-)
+Read the dashed arrow from right to left. The [server](../../examples/server.toml) listens on 18443. The [client](../../examples/client.toml) dials it, verifies the server certificate and registers the service named `home` using its token. The tag identifies the service. The token proves the client can register it.
+
+## Now the dashboard requests the report
+
+Read the solid arrows from left to right. These excerpts show why the two `local` addresses differ.
+
+```toml
+# server.toml
+role = "server"
+endpoint = "127.0.0.1:18443"
+local = "127.0.0.1:18081"
 ```
 
-Both programs use the same service token. The one-day certificate names `localhost`. Only the lab client trusts it. Serve only `www` to keep credentials outside the public directory.
-
-## 2. Check the two roles
-
-```sh
-xmake run -P . tauport-server check -c "$PWD/build/port-demo/server.toml"
-xmake run -P . tauport-client check -c "$PWD/build/port-demo/client.toml"
+```toml
+# client.toml
+role = "client"
+endpoint = "127.0.0.1:18443"
+local = "127.0.0.1:8080"
 ```
 
-Both checks should exit successfully. Compare [server.toml](../../examples/server.toml) with [client.toml](../../examples/client.toml).
+1. The dashboard connects to **18081**. The server's `local` is where it accepts requests on the edge host.
+2. PORT carries the request across the tunnel for `home`. **18443** is the tunnel endpoint. The dashboard never opens it.
+3. The client connects to **8080**. Its `local` points to the report service on the warehouse machine. The reply travels back through the tunnel.
 
-| Field | Server | Client |
-|---|---|---|
-| `endpoint` | Accepts TLS on 18443 | Dials 18443 and verifies `localhost` |
-| `local` | Accepts requests on 18081 | Connects to the origin on 8080 |
-| `tag` | Authorizes `home` | Registers `home` |
+Here both machines are simulated on one computer. With two machines, use a reachable server address for the client’s `endpoint` and verify its certificate name. Both `local` values can stay on loopback because they refer to different hosts.
 
-## 3. Keep each process running in its own terminal
+## Test your prediction
 
-**A · Origin**
-
-```sh
-python3 -m http.server 8080 --bind 127.0.0.1 --directory build/port-demo/www
-```
-
-**B · Server**
-
-```sh
-xmake run -P . tauport-server run -c "$PWD/build/port-demo/server.toml"
-```
-
-**C · Client**
-
-```sh
-xmake run -P . tauport-client run -c "$PWD/build/port-demo/client.toml"
-```
-
-## 4. Compare both paths in terminal D
+[Start the three processes in the local lab](lab.md). On that one machine, compare the warehouse's view with the dashboard's view.
 
 ```sh
 curl --noproxy '*' --max-time 5 -fsS http://127.0.0.1:8080/index.txt
 curl --noproxy '*' --max-time 5 -fsS http://127.0.0.1:18081/index.txt
 ```
 
-Expect `hello from the origin` twice and two GET requests in A. Stop C with Ctrl+C and repeat. The direct URL still works. A new request on 18081 can no longer reach the origin through that client.
+Both print `orders packed: 12`. Stop only the client in terminal C and repeat. The first request still works. The second cannot reach the warehouse. Check registration and the tunnel connection before changing the report service.
 
-If both fail, check the origin first. If only 18081 fails, check B and C for a certificate name mismatch, an expired certificate or different service tokens. Port 18443 is reserved for the tunnel connection.
-
-Stop B and A with Ctrl+C. Remove the temporary `build/port-demo` directory after the exercise. For a separate gateway, continue to [site publication](../INTEGRATION.md).
+The dashboard in this example runs on the edge host. For browsers elsewhere, see [publish through a gateway](../INTEGRATION.md).
