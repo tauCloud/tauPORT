@@ -1,16 +1,21 @@
 # tauPORT
 
-English · [简体中文](README.zh-CN.md)　|　[Local tutorial](docs/tutorial/README.md) · [Integration](docs/INTEGRATION.md)
+English · [简体中文](README.zh-CN.md) · [Release notes](RELEASE_NOTES.md)
 
-tauPORT publishes an origin through a reverse tunnel. The client beside the origin initiates the connection. A server at the edge hands incoming requests to that client. The origin can stay on a private network.
+Publish a private service to the internet. The private host connects out, so it needs no open inbound port.
 
-[0.1.0 Alpha 3](RELEASE_NOTES.md) is a testing preview. Earlier previews include [Alpha 2](https://github.com/tauCloud/tauPORT/releases/tag/v0.1.0-alpha.2) and [Alpha 1](https://github.com/tauCloud/tauPORT/releases/tag/v0.1.0-alpha.1).
+![tauport-client on the private host connects to tauport-server on the edge host. A visitor's request enters a local port on the edge host and follows the tunnel to the private application.](docs/diagrams/tunnel.svg)
 
-![A client establishes TLS to the server. A request travels in the other direction.](docs/diagrams/tunnel.svg)
+| Program | Runs on | What it does |
+|---|---|---|
+| `tauport-server` | An edge host with a public address | Accepts tunnels and takes visitor requests on a loopback port |
+| `tauport-client` | The private host | Opens the tunnel and hands requests to the application |
+
+The visitor port on the server only listens locally. To offer the service to others, put a gateway such as [tauEDGE](https://github.com/tauCloud/tauEDGE) in front.
 
 ## Build
 
-Use Xmake 3, C++23 and a sibling [tauFIN](https://github.com/tauCloud/tauFIN) checkout containing [net/endpoint.lua](https://github.com/tauCloud/tauFIN/tree/v0.1.0-alpha.2/net). Set `--fin_dir=PATH` for another location. PORT links FIN's endpoint codecs only. Xmake resolves PACE 1.4.1 and glaze. The default build is independent of EDGE, TIDE and WAVE.
+You need Xmake 3, a C++23 compiler and [tauFIN](https://github.com/tauCloud/tauFIN) in a sibling directory. If tauFIN is somewhere else, pass `--fin_dir=PATH`.
 
 ```sh
 xmake f -P . -c -m release -y
@@ -18,23 +23,28 @@ xmake build -P . -a -y
 xmake test -P .
 ```
 
-Next, [publish a file on loopback](docs/tutorial/README.md). The lab creates the missing token and certificate for the [server](examples/server.toml) and [client](examples/client.toml). Give each service its own random token of at least 32 bytes. Paths resolve relative to the TOML file.
+Then [publish your first service](docs/tutorial/README.md) to see a tunnel work on one machine.
 
-## Choose an interface
+## Documentation
 
-| Interface | Purpose |
-|---|---|
-| `tauport-server` | Accept server entries and forward visitor traffic to registered clients. |
-| `tauport-client` | Run client and visitor entries next to a private origin or subscriber. |
-| `tau_port` | Embed native TCP/UDP and frp services including HTTP, HTTPS, STCP, XTCP and Yamux. |
-| `tau_port_frp` | Use frp v1 frames, token proofs, control encryption and Yamux over established TLS. Include `<tau/port/frp/wire.hpp>` and `<tau/port/frp/yamux.hpp>`. |
+Pages marked (zh) are only available in Chinese for now. The example files have English comments.
 
-Both programs share configuration checks, TLS authentication, endpoint grouping and credential rotation with the library. On Unix, SIGHUP stages a reload. Invalid credentials or bind failures leave the current services running. To expose the loopback handoff, see [EDGE integration](https://github.com/tauCloud/tauEDGE/blob/main/docs/TUNNEL.md). For signed site snapshots or the optional AnyTLS adapter see [integration](docs/INTEGRATION.md).
+| You want to | Read | Example configuration |
+|---|---|---|
+| Try it locally | [Publish your first service](docs/tutorial/README.md) | [Server](examples/server.toml) · [Client](examples/client.toml) |
+| Deploy on two machines, publish TCP and UDP, share a port between services | [Native tunnels](docs/TUNNEL.zh-CN.md) (zh) | [TCP](examples/tunnel-server.toml) · [UDP](examples/tunnel-udp-server.toml) |
+| Work with the official frpc and frps, or use STCP and XTCP | [frp compatibility](docs/FRP.zh-CN.md) (zh) | [Server](examples/frp-server.toml) · [Client](examples/frp-client.toml) |
+| Share site status with a gateway, or reach the origin over AnyTLS | [Site snapshots and optional transport](docs/INTEGRATION.md) | |
+| Open the public entry on tauEDGE | [The tauEDGE side](https://github.com/tauCloud/tauEDGE/blob/main/docs/INTEGRATIONS.md#tauport) | [Gateway configuration](https://github.com/tauCloud/tauEDGE/blob/main/examples/gateway-tunnel.toml) |
 
-## Licensing
+To embed tauPORT, link `tau_port` for the tunnel and frp services, or `tau_port_frp` for just the frp v1 [frames](include/tau/port/frp/wire.hpp) and [Yamux](include/tau/port/frp/yamux.hpp).
 
-PORT is licensed under [Apache-2.0](LICENSE). See [NOTICE](NOTICE). No TIDE code is included here.
+This is [0.1.0 Alpha 3](RELEASE_NOTES.md), a testing preview.
 
-For optional TIDE transport, check the [separate PORT linking license](https://github.com/tauCloud/tauTIDE/blob/main/PORT-LINKING-LICENSE.md) at the exact TIDE revision used. Eligible PORT forks may link unmodified TIDE, including statically, subject to source and notice requirements for TIDE. Changes to TIDE require separate written authorization to retain the special terms, or use of the GPL instead. The grant does not pass through PORT to other products.
+## License
 
-The first extraction comes from [tauEDGE at bf26abe](https://github.com/tauCloud/tauEDGE/tree/bf26abeb8a3093207a5defbce70d31a6b39485a6). Earlier publications retain their original terms.
+[Apache-2.0](LICENSE). See [NOTICE](NOTICE). This repository contains no tauTIDE code.
+
+For the optional tauTIDE transport, check the [separate linking license](https://github.com/tauCloud/tauTIDE/blob/main/PORT-LINKING-LICENSE.md) at the exact tauTIDE revision you use. Eligible tauPORT forks may link unmodified tauTIDE, including statically, subject to source and notice requirements for tauTIDE. Changes to tauTIDE require separate written authorization to retain the special terms, or use of the GPL instead. The grant does not pass through tauPORT to other products.
+
+The code was first extracted from [tauEDGE bf26abe](https://github.com/tauCloud/tauEDGE/tree/bf26abeb8a3093207a5defbce70d31a6b39485a6). Earlier publications keep their original terms.

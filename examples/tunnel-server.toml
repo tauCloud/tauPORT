@@ -1,0 +1,12 @@
+# Local demo only. Replace the public demo certificate, key and token before deploying.
+[node]
+id = "gateway-demo"
+
+[[tunnel]]
+tag = "home"
+role = "server"
+endpoint = "127.0.0.1:18443"
+local = "127.0.0.1:18081"
+token_file = "tls/example-tunnel.token"
+certificate_path = "tls/example.pem"
+key_path = "tls/example.key"

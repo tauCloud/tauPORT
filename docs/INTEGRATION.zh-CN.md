@@ -1,10 +1,10 @@
 # 对接网关与可选传输
 
-[English](INTEGRATION.md) · [项目首页](../README.zh-CN.md) · [本机教程](tutorial/README.zh-CN.md)
+[English](INTEGRATION.md) · [tauPORT](../README.zh-CN.md) · [上手](tutorial/README.zh-CN.md)
 
 ## 向同机网关发布原生 TCP 站点
 
-PORT 服务端可以把已认证的站点目录授权导出为签名快照。网关根据本地路由策略连接回环入口，只需快照签名密钥。隧道令牌、客户端凭据和 TLS 私钥留给 PORT。
+tauPORT 服务端可以把已认证的站点目录授权导出为签名快照。网关根据本地路由策略连接回环入口，只需快照签名密钥。隧道令牌、客户端凭据和 TLS 私钥留给 tauPORT。
 
 在[服务端示例](../examples/server.toml)现有的 `[[tunnel]]` 下继续添加以下字段。
 
@@ -44,7 +44,7 @@ objects = [{ path = "/index.html", version = 1 }]
 
 服务端每 200 ms 检查状态，正常工作时至少每秒发布一次。快照包含节点、标签、固定回环目标、Unix 毫秒时间戳、注册代次、可用性、源站状态和完整对象版本列表。有效授权和空闲工作连接同时存在时，站点才可用。
 
-注册被替换、换凭据和 PORT 重启会改变注册代次。客户端只更新对象版本时，代次保持不变。每次变更都要递增 `revision`。提高 `site_version` 后可以移除旧对象，最多发布 128 条精确路径。撤回站点时提高版本并设置 `withdrawn = true`。
+注册被替换、换凭据和 tauPORT 重启会改变注册代次。客户端只更新对象版本时，代次保持不变。每次变更都要递增 `revision`。提高 `site_version` 后可以移除旧对象，最多发布 128 条精确路径。撤回站点时提高版本并设置 `withdrawn = true`。
 
 ### 读取快照
 
@@ -52,7 +52,7 @@ objects = [{ path = "/index.html", version = 1 }]
 
 ## 可选 AnyTLS 回源
 
-将 [TIDE Alpha 2](https://github.com/tauCloud/tauTIDE/tree/v0.1.0-alpha.2) 放在同级目录。配置 `--tide=y --tide_dir=../tauTIDE`，在原生 TCP 客户端配置里加入以下表。
+将 [tauTIDE Alpha 2](https://github.com/tauCloud/tauTIDE/tree/v0.1.0-alpha.2) 放在同级目录。配置 `--tide=y --tide_dir=../tauTIDE`，在原生 TCP 客户端配置里加入以下表。
 
 ```toml
 [anytls]
